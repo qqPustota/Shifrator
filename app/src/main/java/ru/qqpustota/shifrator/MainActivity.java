@@ -12,6 +12,8 @@ import android.widget.*;
 import android.util.Base64;
 import android.text.InputType;
 import java.nio.charset.StandardCharsets;
+import java.nio.ByteBuffer;
+import java.nio.charset.CodingErrorAction;
 import java.util.*;
 
 public class MainActivity extends Activity {
@@ -95,7 +97,7 @@ public class MainActivity extends Activity {
             ((ClipboardManager)getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("Shifrator",s)); toast("Скопировано");
         });
         clear.setOnClickListener(v -> { input.setText(""); keyInput.setText(""); output.setText("Здесь появится результат…"); });
-        TextView footer=text("Работает без интернета  •  Версия 1.0.1",12,0xFF64748B);
+        TextView footer=text("Работает без интернета  •  Версия 1.0.2",12,0xFF64748B);
         footer.setGravity(Gravity.CENTER); LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(-1,-2); fp.topMargin=dp(18); page.addView(footer,fp);
         updateKeyHint();
     }
@@ -119,6 +121,27 @@ public class MainActivity extends Activity {
         keyInput.setHint(hint);
         keyInput.setEnabled(true);
     }
+    private int parseCaesarShift(String value) {
+        String trimmed = value == null ? "" : value.trim();
+        if (trimmed.isEmpty()) throw new IllegalArgumentException("Введите числовой сдвиг для шифра Цезаря");
+        try { return Integer.parseInt(trimmed); }
+        catch (NumberFormatException e) { throw new IllegalArgumentException("Сдвиг Цезаря должен быть целым числом"); }
+    }
+    private String decodeBase64Text(String value) {
+        String compact = value.replaceAll("\\s", "");
+        if (compact.isEmpty()) throw new IllegalArgumentException("Введите строку Base64 для расшифровки");
+        try {
+            byte[] bytes = Base64.decode(compact, Base64.DEFAULT);
+            return StandardCharsets.UTF_8.newDecoder()
+                .onMalformedInput(CodingErrorAction.REPORT)
+                .onUnmappableCharacter(CodingErrorAction.REPORT)
+                .decode(ByteBuffer.wrap(bytes)).toString();
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("Некорректная строка Base64");
+        } catch (java.nio.charset.CharacterCodingException e) {
+            throw new IllegalArgumentException("Данные Base64 не содержат корректный текст UTF-8");
+        }
+    }
     private void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
     private void process(boolean dec) {
         String src=input.getText().toString(), key=keyInput.getText().toString();
@@ -126,7 +149,7 @@ public class MainActivity extends Activity {
         try {
             String result;
             switch(algorithm.getSelectedItemPosition()) {
-                case 0: result=caesar(src,Integer.parseInt(key.trim()),dec); break;
+                case 0: result=caesar(src,parseCaesarShift(key),dec); break;
                 case 1: result=atbash(src); break;
                 case 2: result=vigenere(src,key,dec); break;
                 case 3: result=vernam(src,key,dec); break;
