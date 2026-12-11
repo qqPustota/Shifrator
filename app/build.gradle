@@ -12,3 +12,17 @@ android {
         versionName '1.0.0'
     }
 }
+
+
+// Materialize the generated launcher icon from its compact source asset.
+def launcherIconSource = file('icon/ic_launcher.webp.b64')
+def launcherIconOutput = file('src/main/res/mipmap-nodpi/ic_launcher.webp')
+tasks.register('generateLauncherIcon') {
+    inputs.file launcherIconSource
+    outputs.file launcherIconOutput
+    doLast {
+        launcherIconOutput.parentFile.mkdirs()
+        launcherIconOutput.bytes = java.util.Base64.decoder.decode(launcherIconSource.text.trim())
+    }
+}
+tasks.named('preBuild').configure { dependsOn 'generateLauncherIcon' }
