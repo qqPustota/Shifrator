@@ -194,17 +194,37 @@ public class MainActivity extends Activity {
     static {
         String[] lat={".-","-...","-.-.","-..",".","..-.","--.","....","..",".---","-.-",".-..","--","-.","---",".--.","--.-",".-.","...","-","..-","...-",".--","-..-","-.--","--.."};
         for(int i=0;i<26;i++)MORSE.put(LAT.charAt(i),lat[i]);
-        String[] rus={".-","-...",".--","--.","-..",".",".","...-","--..","..",".---","-.-",".-..","--","-.","---",".--.",".-.","...","-","..-","..-.","....","-.-.","---.","----","--.-","--.--","-.--","-..-","..-..","..--",".-.-"};
+        String[] rus={".-","-...",".--","--.","-..",".",".----.","...-","--..","..",".---","-.-",".-..","--","-.","---",".--.",".-.","...","-","..-","..-.","....","-.-.","---.","----","--.-","--.--","-.--","-..-","..-..","..--",".-.-"};
         for(int i=0;i<RUS.length();i++)MORSE.put(RUS.charAt(i),rus[i].trim());
         String[] nums={"-----",".----","..---","...--","....-",".....","-....","--...","---..","----."};
         for(int i=0;i<10;i++)MORSE.put(DIG.charAt(i),nums[i]);
         MORSE.put('.',".-.-.-");MORSE.put(',',"--..--");MORSE.put('?',"..--..");MORSE.put('-',"-....-");MORSE.put('!',"-.-.--");
     }
     private String morse(String s,boolean dec) {
-        if(!dec){StringBuilder b=new StringBuilder();for(char c:s.toUpperCase(Locale.ROOT).toCharArray()){
-            if(c==' '){b.append("/ ");continue;}String code=MORSE.get(c);if(code==null)throw new IllegalArgumentException("Символ «"+c+"» не поддерживается азбукой Морзе");b.append(code).append(' ');
-        }return b.toString().trim();}
-        Map<String,Character> rev=new HashMap<>();for(Map.Entry<Character,String> e:MORSE.entrySet())rev.put(e.getValue(),e.getKey());
-        StringBuilder b=new StringBuilder();for(String token:s.trim().split("\\s+")){if(token.equals("/"))b.append(' ');else{Character c=rev.get(token);if(c==null)throw new IllegalArgumentException("Неизвестный код Морзе: "+token);b.append(c);}}return b.toString();
-    }
-}
+        if(!dec){
+            boolean russian=false;
+            for(char ch:s.toCharArray()) if(RUS.indexOf(Character.toUpperCase(ch))>=0){russian=true;break;}
+            StringBuilder b=new StringBuilder(russian?"M1:RU:":"M1:EN:");
+            for(char c:s.toUpperCase(Locale.ROOT).toCharArray()){
+                if(c==' '){b.append("/ ");continue;}
+                String code=MORSE.get(c);
+                if(code==null)throw new IllegalArgumentException("Символ «"+c+"» не поддерживается азбукой Морзе");
+                b.append(code).append(' ');
+            }
+            return b.toString().trim();
+        }
+        boolean russian=s.startsWith("M1:RU:");
+        if(!russian && !s.startsWith("M1:EN:")) throw new IllegalArgumentException("Добавьте заголовок M1:RU: или M1:EN: — он задаётся при кодировании");
+        String body=s.substring(6);
+        Map<String,Character> rev=new HashMap<>();
+        String alphabet=russian?RUS:LAT;
+        for(char ch:alphabet.toCharArray()){String code=MORSE.get(ch);if(code!=null)rev.put(code,ch);}
+        for(char ch:DIG.toCharArray())rev.put(MORSE.get(ch),ch);
+        for(char ch:new char[]{'.',',','?','-','!'})rev.put(MORSE.get(ch),ch);
+        StringBuilder b=new StringBuilder();
+        for(String token:body.trim().split("\\s+")){
+            if(token.equals("/"))b.append(' ');
+            else {Character ch=rev.get(token);if(ch==null)throw new IllegalArgumentException("Неизвестный код Морзе: "+token);b.append(ch);}
+        }
+        return b.toString();
+    }}
