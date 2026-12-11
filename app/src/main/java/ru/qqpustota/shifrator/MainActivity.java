@@ -9,6 +9,7 @@ import android.graphics.Typeface;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.*;
+import android.util.Base64;
 import android.text.InputType;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
@@ -119,7 +120,7 @@ public class MainActivity extends Activity {
                 case 2: result=vigenere(src,key,dec); break;
                 case 3: result=cardano(src,dec); break;
                 case 4: result=vernam(src,key,dec); break;
-                case 5: result=dec?new String(Base64.getDecoder().decode(src.replaceAll("\\s","")),StandardCharsets.UTF_8):Base64.getEncoder().encodeToString(src.getBytes(StandardCharsets.UTF_8)); break;
+                case 5: result=dec?new String(Base64.decode(src.replaceAll("\\s",""),Base64.DEFAULT),StandardCharsets.UTF_8):Base64.encodeToString(src.getBytes(StandardCharsets.UTF_8),Base64.NO_WRAP); break;
                 default: result=morse(src,dec);
             }
             output.setText(result);
@@ -184,11 +185,11 @@ public class MainActivity extends Activity {
     }
     private String vernam(String s,String key,boolean dec) {
         if(key.isEmpty())throw new IllegalArgumentException("Введите ключ Вернама");
-        byte[] data=dec?Base64.getDecoder().decode(s):s.getBytes(StandardCharsets.UTF_8);
+        byte[] data=dec?Base64.decode(s,Base64.DEFAULT):s.getBytes(StandardCharsets.UTF_8);
         byte[] k=key.getBytes(StandardCharsets.UTF_8);
         if(k.length!=data.length)throw new IllegalArgumentException("Для шифра Вернама длина ключа в байтах должна совпадать с длиной сообщения");
         byte[] out=new byte[data.length];for(int i=0;i<data.length;i++)out[i]=(byte)(data[i]^k[i]);
-        return dec?new String(out,StandardCharsets.UTF_8):Base64.getEncoder().encodeToString(out);
+        return dec?new String(out,StandardCharsets.UTF_8):Base64.encodeToString(out,Base64.NO_WRAP);
     }
     private static final Map<Character,String> MORSE=new HashMap<>();
     static {
