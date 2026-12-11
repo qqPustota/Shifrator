@@ -138,7 +138,7 @@ public class MainActivity extends Activity {
             b.append(low?Character.toLowerCase(z):z);
         } return b.toString();
     }
-    private String caesar(String s,int shift,boolean dec){return transform(s,Math.floorMod(shift,26),dec);}
+    private String caesar(String s,int shift,boolean dec){return transform(s,shift,dec);}
     private String atbash(String s) {
         StringBuilder b=new StringBuilder();
         for(char c:s.toCharArray()){boolean low=Character.isLowerCase(c);char u=Character.toUpperCase(c);String a=LAT;
@@ -170,7 +170,6 @@ public class MainActivity extends Activity {
             StringBuilder out=new StringBuilder("CG1:").append(s.length()).append(":");
             for(int start=0;start<s.length();start+=16){
                 char[] grid=new char[16];Arrays.fill(grid,'·');
-                for(int i=0;i<16;i++){int idx=start+i;char ch=idx<s.length()?s.charAt(idx):' ';}
                 int p=0;for(int turn=0;turn<4;turn++)for(int[] h:holes){int[] q=rotate(h[0],h[1],turn);grid[q[0]*4+q[1]]=start+p<s.length()?s.charAt(start+p):' ';p++;}
                 for(char c:grid)out.append(c);
             }return out.toString();
@@ -195,7 +194,7 @@ public class MainActivity extends Activity {
     static {
         String[] lat={".-","-...","-.-.","-..",".","..-.","--.","....","..",".---","-.-",".-..","--","-.","---",".--.","--.-",".-.","...","-","..-","...-",".--","-..-","-.--","--.."};
         for(int i=0;i<26;i++)MORSE.put(LAT.charAt(i),lat[i]);
-        String[] rus={" .- ","-..."," .--","-..",".","...-","--.","....","-.--","..",".---","-.-"," .-..","--","-.","---",".--."," .-.","...","-","..-","..-.","....-","-.-.","---.","----","--.-","--.--","-.--.","-.-..","-..-","..-..","..--",".-.-"};
+        String[] rus={".-","-...",".--","--.","-..",".",".","...-","--..","..",".---","-.-",".-..","--","-.","---",".--.",".-.","...","-","..-","..-.","....","-.-.","---.","----","--.-","--.--","-.--","-..-","..-..","..--",".-.-"};
         for(int i=0;i<RUS.length();i++)MORSE.put(RUS.charAt(i),rus[i].trim());
         String[] nums={"-----",".----","..---","...--","....-",".....","-....","--...","---..","----."};
         for(int i=0;i<10;i++)MORSE.put(DIG.charAt(i),nums[i]);
