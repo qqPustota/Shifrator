@@ -16,10 +16,11 @@ import java.util.*;
 
 public class MainActivity extends Activity {
     private EditText input, keyInput;
-    private TextView output, keyLabel;
+    private TextView output, keyLabel, morseLabel;
+    private Spinner morseAlphabet;
     private Spinner algorithm;
     private boolean decrypt = false;
-    private final String[] algorithms = {"Шифр Цезаря", "Атбаш", "Шифр Виженера", "Решётка Кардано 4×4", "Шифр Вернама (XOR)", "Base64", "Азбука Морзе"};
+    private final String[] algorithms = {"Шифр Цезаря", "Атбаш", "Шифр Виженера", "Шифр Вернама (XOR)", "Base64", "Азбука Морзе"};
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -52,6 +53,12 @@ public class MainActivity extends Activity {
             public void onNothingSelected(AdapterView<?> p) {}
             public void onItemSelected(AdapterView<?> p, View v, int pos, long id) { updateKeyHint(); }
         });
+
+        morseLabel = text("Язык азбуки Морзе (для расшифровки)", 14, 0xFF334155);
+        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(-1,-2); mlp.topMargin=dp(10); mlp.bottomMargin=dp(6); page.addView(morseLabel,mlp);
+        morseAlphabet = new Spinner(this);
+        morseAlphabet.setAdapter(new ArrayAdapter<String>(this, android.R.layout.simple_spinner_dropdown_item, new String[]{"Русский", "English"}));
+        page.addView(morseAlphabet, fieldParams());
 
         addLabel(page, "Исходный текст");
         input = new EditText(this); input.setGravity(Gravity.TOP|Gravity.START); input.setMinLines(4); input.setTextSize(16);
@@ -88,7 +95,7 @@ public class MainActivity extends Activity {
             ((ClipboardManager)getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("Shifrator",s)); toast("Скопировано");
         });
         clear.setOnClickListener(v -> { input.setText(""); keyInput.setText(""); output.setText("Здесь появится результат…"); });
-        TextView footer=text("Работает без интернета  •  Версия 1.0.0",12,0xFF64748B);
+        TextView footer=text("Работает без интернета  •  Версия 1.0.1",12,0xFF64748B);
         footer.setGravity(Gravity.CENTER); LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(-1,-2); fp.topMargin=dp(18); page.addView(footer,fp);
         updateKeyHint();
     }
@@ -102,11 +109,15 @@ public class MainActivity extends Activity {
     private void updateKeyHint() {
         if(keyInput==null) return;
         int n=algorithm.getSelectedItemPosition();
-        boolean need=n==0 || n==2 || n==3 || n==4;
-        keyLabel.setVisibility(need?View.VISIBLE:View.GONE); keyInput.setVisibility(need?View.VISIBLE:View.GONE);
-        String hint=n==0?"Сдвиг, например 3":n==2?"Ключевое слово, например КЛЮЧ":n==3?"Ключ не требуется (фиксированная решётка 4×4)":n==4?"Ключ Вернама: байты UTF-8 той же длины, что и текст": "";
+        boolean need=n==0 || n==2 || n==3;
+        keyLabel.setVisibility(need?View.VISIBLE:View.GONE);
+        keyInput.setVisibility(need?View.VISIBLE:View.GONE);
+        boolean showMorse=n==5;
+        morseLabel.setVisibility(showMorse?View.VISIBLE:View.GONE);
+        morseAlphabet.setVisibility(showMorse?View.VISIBLE:View.GONE);
+        String hint=n==0?"Сдвиг, например 3":n==2?"Ключевое слово, например КЛЮЧ":n==3?"Ключ Вернама: длина в байтах должна совпадать с текстом":"";
         keyInput.setHint(hint);
-        if(n==3) { keyInput.setText(""); keyInput.setEnabled(false); } else keyInput.setEnabled(true);
+        keyInput.setEnabled(true);
     }
     private void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
     private void process(boolean dec) {
@@ -118,10 +129,9 @@ public class MainActivity extends Activity {
                 case 0: result=caesar(src,Integer.parseInt(key.trim()),dec); break;
                 case 1: result=atbash(src); break;
                 case 2: result=vigenere(src,key,dec); break;
-                case 3: result=cardano(src,dec); break;
-                case 4: result=vernam(src,key,dec); break;
-                case 5: result=dec?new String(Base64.decode(src.replaceAll("\\s",""),Base64.DEFAULT),StandardCharsets.UTF_8):Base64.encodeToString(src.getBytes(StandardCharsets.UTF_8),Base64.NO_WRAP); break;
-                default: result=morse(src,dec);
+                case 3: result=vernam(src,key,dec); break;
+                case 4: result=dec?new String(Base64.decode(src.replaceAll("\\s",""),Base64.DEFAULT),StandardCharsets.UTF_8):Base64.encodeToString(src.getBytes(StandardCharsets.UTF_8),Base64.NO_WRAP); break;
+                default: result=morse(src,dec,morseAlphabet.getSelectedItemPosition()==0);
             }
             output.setText(result);
         } catch(Exception e) { toast(e.getMessage()==null?"Не удалось обработать текст":e.getMessage()); }
@@ -164,25 +174,6 @@ public class MainActivity extends Activity {
             char z=a.charAt(Math.floorMod(i+(dec?-sh:sh),a.length()));b.append(Character.isLowerCase(c)?Character.toLowerCase(z):z);
         }return b.toString();
     }
-    private int[][] holes={{0,0},{0,1},{0,2},{1,1}};
-    private int[] rotate(int r,int c,int turns){for(int i=0;i<turns;i++){int t=r;r=c;c=3-t;}return new int[]{r,c};}
-    private String cardano(String s,boolean dec) {
-        if(!dec) {
-            StringBuilder out=new StringBuilder("CG1:").append(s.length()).append(":");
-            for(int start=0;start<s.length();start+=16){
-                char[] grid=new char[16];Arrays.fill(grid,'·');
-                int p=0;for(int turn=0;turn<4;turn++)for(int[] h:holes){int[] q=rotate(h[0],h[1],turn);grid[q[0]*4+q[1]]=start+p<s.length()?s.charAt(start+p):' ';p++;}
-                for(char c:grid)out.append(c);
-            }return out.toString();
-        }
-        if(!s.startsWith("CG1:"))throw new IllegalArgumentException("Для расшифровки решётки нужен результат с заголовком CG1");
-        int sep=s.indexOf(':',4);int len=Integer.parseInt(s.substring(4,sep));String body=s.substring(sep+1);
-        if(body.length()%16!=0 || len>body.length())throw new IllegalArgumentException("Повреждённый текст решётки");
-        StringBuilder out=new StringBuilder();
-        for(int start=0;start<body.length();start+=16){char[] g=body.substring(start,start+16).toCharArray();
-            for(int turn=0;turn<4;turn++)for(int[] h:holes){int[] q=rotate(h[0],h[1],turn);out.append(g[q[0]*4+q[1]]);}
-        }return out.substring(0,len);
-    }
     private String vernam(String s,String key,boolean dec) {
         if(key.isEmpty())throw new IllegalArgumentException("Введите ключ Вернама");
         byte[] data=dec?Base64.decode(s,Base64.DEFAULT):s.getBytes(StandardCharsets.UTF_8);
@@ -195,35 +186,34 @@ public class MainActivity extends Activity {
     static {
         String[] lat={".-","-...","-.-.","-..",".","..-.","--.","....","..",".---","-.-",".-..","--","-.","---",".--.","--.-",".-.","...","-","..-","...-",".--","-..-","-.--","--.."};
         for(int i=0;i<26;i++)MORSE.put(LAT.charAt(i),lat[i]);
-        String[] rus={".-","-...",".--","--.","-..",".",".----.","...-","--..","..",".---","-.-",".-..","--","-.","---",".--.",".-.","...","-","..-","..-.","....","-.-.","---.","----","--.-","--.--","-.--","-..-","..-..","..--",".-.-"};
+        String[] rus={".-","-...",".--","--.","-..",".",".","...-","--..","..",".---","-.-",".-..","--","-.","---",".--.",".-.","...","-","..-","..-.","....","-.-.","---.","----","--.-","--.--","-.--","-..-","..-..","..--",".-.-"};
         for(int i=0;i<RUS.length();i++)MORSE.put(RUS.charAt(i),rus[i].trim());
         String[] nums={"-----",".----","..---","...--","....-",".....","-....","--...","---..","----."};
         for(int i=0;i<10;i++)MORSE.put(DIG.charAt(i),nums[i]);
         MORSE.put('.',".-.-.-");MORSE.put(',',"--..--");MORSE.put('?',"..--..");MORSE.put('-',"-....-");MORSE.put('!',"-.-.--");
     }
-    private String morse(String s,boolean dec) {
+    private String morse(String s,boolean dec,boolean russian) {
         if(!dec){
-            boolean russian=false;
-            for(char ch:s.toCharArray()) if(RUS.indexOf(Character.toUpperCase(ch))>=0){russian=true;break;}
-            StringBuilder b=new StringBuilder(russian?"M1:RU:":"M1:EN:");
-            for(char c:s.toUpperCase(Locale.ROOT).toCharArray()){
-                if(c==' '){b.append("/ ");continue;}
-                String code=MORSE.get(c);
-                if(code==null)throw new IllegalArgumentException("Символ «"+c+"» не поддерживается азбукой Морзе");
+            StringBuilder b=new StringBuilder();
+            for(char ch:s.toUpperCase(Locale.ROOT).toCharArray()){
+                if(ch==' '){b.append("/ ");continue;}
+                String code=MORSE.get(ch);
+                if(code==null)throw new IllegalArgumentException("Символ «"+ch+"» не поддерживается азбукой Морзе");
                 b.append(code).append(' ');
             }
             return b.toString().trim();
         }
-        boolean russian=s.startsWith("M1:RU:");
-        if(!russian && !s.startsWith("M1:EN:")) throw new IllegalArgumentException("Добавьте заголовок M1:RU: или M1:EN: — он задаётся при кодировании");
-        String body=s.substring(6);
         Map<String,Character> rev=new HashMap<>();
         String alphabet=russian?RUS:LAT;
-        for(char ch:alphabet.toCharArray()){String code=MORSE.get(ch);if(code!=null)rev.put(code,ch);}
+        for(char ch:alphabet.toCharArray()){
+            if(russian && ch=='Ё') continue;
+            String code=MORSE.get(ch);
+            if(code!=null)rev.put(code,ch);
+        }
         for(char ch:DIG.toCharArray())rev.put(MORSE.get(ch),ch);
         for(char ch:new char[]{'.',',','?','-','!'})rev.put(MORSE.get(ch),ch);
         StringBuilder b=new StringBuilder();
-        for(String token:body.trim().split("\\s+")){
+        for(String token:s.trim().split("\\s+")){
             if(token.equals("/"))b.append(' ');
             else {Character ch=rev.get(token);if(ch==null)throw new IllegalArgumentException("Неизвестный код Морзе: "+token);b.append(ch);}
         }
