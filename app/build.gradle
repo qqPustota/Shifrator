@@ -14,7 +14,7 @@ android {
 }
 
 
-// Materialize the generated launcher icon from its compact source asset.
+// Generate the launcher icon from the committed, compact WebP source asset.
 def launcherIconSource = file('icon/ic_launcher.webp.b64')
 def launcherIconOutput = file('src/main/res/mipmap-nodpi/ic_launcher.webp')
 tasks.register('generateLauncherIcon') {
