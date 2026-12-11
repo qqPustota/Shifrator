@@ -153,7 +153,7 @@ public class MainActivity extends Activity {
                 case 1: result=atbash(src); break;
                 case 2: result=vigenere(src,key,dec); break;
                 case 3: result=vernam(src,key,dec); break;
-                case 4: result=dec?new String(Base64.decode(src.replaceAll("\\s",""),Base64.DEFAULT),StandardCharsets.UTF_8):Base64.encodeToString(src.getBytes(StandardCharsets.UTF_8),Base64.NO_WRAP); break;
+                case 4: result=dec?decodeBase64Text(src):Base64.encodeToString(src.getBytes(StandardCharsets.UTF_8),Base64.NO_WRAP); break;
                 default: result=morse(src,dec,morseAlphabet.getSelectedItemPosition()==0);
             }
             output.setText(result);
